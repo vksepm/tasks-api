@@ -392,7 +392,7 @@ assertions for invalid query parameters are completed in Task 9.
 ### Phase 3: Error handling and contract completion
 
 #### Task 8: Problem Detail envelope for 404/405/415/500 and unmatched routes
-- [ ] Task 8 complete
+- [x] Task 8 complete
 
 **Description:** Add the single `@RestControllerAdvice` extending
 `ResponseEntityExceptionHandler` that produces RFC 9457 `ProblemDetail` for every non-validation
@@ -401,7 +401,7 @@ unexpected failures. All responses are `application/problem+json`; `instance` is
 from the request path (no query string); `500` is a fixed generic body with server-side logging.
 
 **Acceptance criteria:**
-- [ ] `GlobalExceptionHandler` maps: `TaskNotFoundException` → 404 with
+- [x] `GlobalExceptionHandler` maps: `TaskNotFoundException` → 404 with
   `urn:tasks-api:problem:not-found`, title `Not Found`, detail referencing the missing task id;
   `NoResourceFoundException`/unmatched paths → 404 with the same problem type/title and safe
   detail; `HttpRequestMethodNotSupportedException` → 405 with
@@ -409,24 +409,24 @@ from the request path (no query string); `500` is a fixed generic body with serv
   listing supported methods; `HttpMediaTypeNotSupportedException` → 415 with
   `urn:tasks-api:problem:unsupported-media-type`, title `Unsupported Media Type`, fixed detail
   `Content type is not supported. Use application/json.`
-- [ ] Catch-all `Exception` → 500 with `urn:tasks-api:problem:internal-error`, title
+- [x] Catch-all `Exception` → 500 with `urn:tasks-api:problem:internal-error`, title
   `Internal Server Error`, detail `An unexpected error occurred.`; logs the exception
   server-side; response never contains exception messages, class names, stack traces, SQL, or
   database details.
-- [ ] All error statuses serve `Content-Type: application/problem+json`, include `status`,
+- [x] All error statuses serve `Content-Type: application/problem+json`, include `status`,
   `instance` (without query string), `type`, `title`, `detail`, and omit `errors`; the Boot
   default error shape is never returned for API paths, including unmatched routes.
-- [ ] Other Spring MVC/`ErrorResponse` exceptions go through the base class's mapping and still
+- [x] Other Spring MVC/`ErrorResponse` exceptions go through the base class's mapping and still
   use the single envelope; `instance` behavior is independent of Framework defaults.
-- [ ] Controller tests cover: missing task 404, unmatched paths (`/healthz`,
+- [x] Controller tests cover: missing task 404, unmatched paths (`/healthz`,
   `/tasks/{id}/sub`) 404, unsupported methods on `/tasks` and `/tasks/{id}` 405 + `Allow`,
   non-JSON and missing `Content-Type` on `POST`/`PATCH` 415, and a mocked service runtime
   exception producing the generic 500 body (assert no exception text/class/SQL leaks).
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskControllerTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: every error test asserts `application/problem+json`, `type`, `title`,
+- [x] `./mvnw test -Dtest=TaskControllerTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: every error test asserts `application/problem+json`, `type`, `title`,
   `status`, `detail`, and `instance`.
 
 **Dependencies:** Tasks 4, 5, 6 (endpoints present); can overlap Task 7

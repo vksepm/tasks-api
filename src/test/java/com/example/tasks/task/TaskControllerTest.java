@@ -9,8 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.example.tasks.config.JacksonConfig;
-import com.example.tasks.error.RequestValidationException;
-import com.example.tasks.error.RequestValidationException.FieldViolation;
+import com.example.tasks.error.TaskNotFoundException;
 import com.example.tasks.task.dto.PageResponse;
 import com.example.tasks.task.dto.PatchTaskRequest;
 import com.example.tasks.task.dto.TaskResponse;
@@ -21,6 +20,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -181,10 +181,11 @@ class TaskControllerTest {
 
 	@ParameterizedTest(name = "The one where an invalid PATCH body {0} is rejected before the service")
 	@MethodSource("invalidValidatedPatchBodies")
-	@DisplayName("The one where invalid PATCH bodies fail validation before the service")
-	void patchTask_rejectsInvalidBodyBeforeCallingService(String body) {
+	@DisplayName("The one where invalid PATCH bodies return a 400 problem before the service")
+	void patchTask_rejectsInvalidBodyBeforeCallingService(String body, String field, String message) {
 		assertThat(this.mvc.patch().uri("/tasks/{id}", TASK_ID).contentType(MediaType.APPLICATION_JSON).content(body))
-				.failure().hasRootCauseInstanceOf(RequestValidationException.class);
+				.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(badRequestProblem("/tasks/" + TASK_ID, error(field, message)));
 
 		verifyNoInteractions(this.taskService);
 	}
@@ -276,27 +277,37 @@ class TaskControllerTest {
 	@Test
 	@DisplayName("The one where GET /tasks rejects a negative page")
 	void listTasks_rejectsNegativePage() {
-		assertListValidationFails("page", "-1");
+		assertThat(this.mvc.get().uri("/tasks").param("page", "-1")).hasStatus(HttpStatus.BAD_REQUEST)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(badRequestProblem("/tasks", error("page", "must be greater than or equal to 0")));
+		verifyNoInteractions(this.taskService);
 	}
 
 	@Test
 	@DisplayName("The one where GET /tasks rejects size below 1")
 	void listTasks_rejectsSizeBelowOne() {
-		assertListValidationFails("size", "0");
+		assertThat(this.mvc.get().uri("/tasks").param("size", "0")).hasStatus(HttpStatus.BAD_REQUEST)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(badRequestProblem("/tasks", error("size", "must be between 1 and 100")));
+		verifyNoInteractions(this.taskService);
 	}
 
 	@Test
 	@DisplayName("The one where GET /tasks rejects size above 100")
 	void listTasks_rejectsSizeAbove100() {
-		assertListValidationFails("size", "101");
+		assertThat(this.mvc.get().uri("/tasks").param("size", "101")).hasStatus(HttpStatus.BAD_REQUEST)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(badRequestProblem("/tasks", error("size", "must be between 1 and 100")));
+		verifyNoInteractions(this.taskService);
 	}
 
 	@Test
 	@DisplayName("The one where GET /tasks reports both pagination errors at once")
 	void listTasks_rejectsBothInvalidParameters() {
-		MvcTestResult result = this.mvc.get().uri("/tasks").param("page", "-1").param("size", "101").exchange();
-
-		assertValidationFailure(result, "page", "size");
+		assertThat(this.mvc.get().uri("/tasks").param("page", "-1").param("size", "101"))
+				.hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(badRequestProblem("/tasks", error("page", "must be greater than or equal to 0"),
+						error("size", "must be between 1 and 100")));
 		verifyNoInteractions(this.taskService);
 	}
 
@@ -308,21 +319,134 @@ class TaskControllerTest {
 		verifyNoInteractions(this.taskService);
 	}
 
-	private void assertListValidationFails(String parameter, String value) {
-		MvcTestResult result = this.mvc.get().uri("/tasks").param(parameter, value).exchange();
+	@Test
+	@DisplayName("The one where GET /tasks/{id} returns a 404 problem for a missing task")
+	void getTask_returnsNotFoundProblemWhenMissing() {
+		given(this.taskService.get(TASK_ID)).willThrow(new TaskNotFoundException(TASK_ID));
 
-		assertValidationFailure(result, parameter);
+		assertThat(this.mvc.get().uri("/tasks/{id}", TASK_ID)).hasStatus(HttpStatus.NOT_FOUND)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:not-found", "Not Found", 404,
+						"Task " + TASK_ID + " was not found.", "/tasks/" + TASK_ID));
+	}
+
+	@Test
+	@DisplayName("The one where an unmatched path returns a 404 problem envelope")
+	void unmatchedPath_returnsNotFoundProblem() {
+		assertThat(this.mvc.get().uri("/healthz")).hasStatus(HttpStatus.NOT_FOUND)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:not-found", "Not Found", 404,
+						"The requested resource was not found.", "/healthz"));
+	}
+
+	@Test
+	@DisplayName("The one where a nested unmatched path returns a 404 problem with only the path as instance")
+	void nestedUnmatchedPath_returnsNotFoundProblemWithoutQueryString() {
+		assertThat(this.mvc.get().uri("/tasks/" + TASK_ID + "/sub").param("x", "1")).hasStatus(HttpStatus.NOT_FOUND)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:not-found", "Not Found", 404,
+						"The requested resource was not found.", "/tasks/" + TASK_ID + "/sub"));
+	}
+
+	@Test
+	@DisplayName("The one where PUT /tasks/{id} returns a 405 problem with an Allow header")
+	void putTask_returnsMethodNotAllowedProblem() {
+		MvcTestResult result = this.mvc.put().uri("/tasks/{id}", TASK_ID).exchange();
+
+		assertThat(result).hasStatus(HttpStatus.METHOD_NOT_ALLOWED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.bodyJson().isStrictlyEqualTo(problem("urn:tasks-api:problem:method-not-allowed", "Method Not Allowed",
+						405, "Method PUT is not supported for this resource.", "/tasks/" + TASK_ID));
+		assertAllow(result, "GET", "PATCH", "DELETE");
+	}
+
+	@Test
+	@DisplayName("The one where PUT /tasks returns a 405 problem with an Allow header")
+	void putTasks_returnsMethodNotAllowedProblem() {
+		MvcTestResult result = this.mvc.put().uri("/tasks").exchange();
+
+		assertThat(result).hasStatus(HttpStatus.METHOD_NOT_ALLOWED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.bodyJson().isStrictlyEqualTo(problem("urn:tasks-api:problem:method-not-allowed", "Method Not Allowed",
+						405, "Method PUT is not supported for this resource.", "/tasks"));
+		assertAllow(result, "GET", "POST");
+	}
+
+	@Test
+	@DisplayName("The one where POST /tasks rejects a non-JSON content type")
+	void postTask_rejectsNonJsonContentType() {
+		assertThat(this.mvc.post().uri("/tasks").contentType(MediaType.TEXT_PLAIN).content("{\"title\":\"Buy milk\"}"))
+				.hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:unsupported-media-type", "Unsupported Media Type",
+						415, "Content type is not supported. Use application/json.", "/tasks"));
 		verifyNoInteractions(this.taskService);
 	}
 
-	private static void assertValidationFailure(MvcTestResult result, String... expectedFields) {
-		Throwable failure = result.getUnresolvedException();
-		while (failure != null && !(failure instanceof RequestValidationException)) {
-			failure = failure.getCause();
-		}
-		assertThat(failure).isInstanceOf(RequestValidationException.class);
-		assertThat(((RequestValidationException) failure).getErrors()).extracting(FieldViolation::field)
-				.containsExactly(expectedFields);
+	@Test
+	@DisplayName("The one where POST /tasks rejects a missing content type")
+	void postTask_rejectsMissingContentType() {
+		assertThat(this.mvc.post().uri("/tasks").content("{\"title\":\"Buy milk\"}"))
+				.hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:unsupported-media-type", "Unsupported Media Type",
+						415, "Content type is not supported. Use application/json.", "/tasks"));
+		verifyNoInteractions(this.taskService);
+	}
+
+	@Test
+	@DisplayName("The one where PATCH /tasks/{id} rejects a non-JSON content type")
+	void patchTask_rejectsNonJsonContentType() {
+		assertThat(this.mvc.patch().uri("/tasks/{id}", TASK_ID).contentType(MediaType.TEXT_PLAIN)
+				.content("{\"completed\":true}")).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:unsupported-media-type", "Unsupported Media Type",
+						415, "Content type is not supported. Use application/json.", "/tasks/" + TASK_ID));
+		verifyNoInteractions(this.taskService);
+	}
+
+	@Test
+	@DisplayName("The one where PATCH /tasks/{id} rejects a missing content type")
+	void patchTask_rejectsMissingContentType() {
+		assertThat(this.mvc.patch().uri("/tasks/{id}", TASK_ID).content("{\"completed\":true}"))
+				.hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:unsupported-media-type", "Unsupported Media Type",
+						415, "Content type is not supported. Use application/json.", "/tasks/" + TASK_ID));
+		verifyNoInteractions(this.taskService);
+	}
+
+	@Test
+	@DisplayName("The one where an unexpected failure returns a generic 500 problem without internals")
+	void getTask_returnsGenericProblemOnUnexpectedFailure() {
+		given(this.taskService.get(TASK_ID)).willThrow(new IllegalStateException("secret SQL SELECT * FROM tasks"));
+
+		MvcTestResult result = this.mvc.get().uri("/tasks/{id}", TASK_ID).exchange();
+
+		assertThat(result).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON).bodyJson()
+				.isStrictlyEqualTo(problem("urn:tasks-api:problem:internal-error", "Internal Server Error", 500,
+						"An unexpected error occurred.", "/tasks/" + TASK_ID));
+		assertThat(result).bodyText().doesNotContain("secret", "IllegalStateException", "SQL", "SELECT");
+	}
+
+	private static void assertAllow(MvcTestResult result, String... methods) {
+		String allow = result.getResponse().getHeader("Allow");
+		assertThat(allow).as("Allow header").isNotNull();
+		assertThat(allow.split(",\\s*")).containsExactlyInAnyOrder(methods);
+	}
+
+	private static String problem(String type, String title, int status, String detail, String instance) {
+		return "{\"type\":\"" + type + "\",\"title\":\"" + title + "\",\"status\":" + status + ",\"detail\":\"" + detail
+				+ "\",\"instance\":\"" + instance + "\"}";
+	}
+
+	private static String badRequestProblem(String instance, String... errorEntries) {
+		return "{\"type\":\"urn:tasks-api:problem:bad-request\",\"title\":\"Bad Request\",\"status\":400,"
+				+ "\"detail\":\"Request validation failed.\",\"instance\":\"" + instance + "\",\"errors\":["
+				+ String.join(",", errorEntries) + "]}";
+	}
+
+	private static String error(String field, String message) {
+		return "{\"field\":\"" + field + "\",\"message\":\"" + message + "\"}";
 	}
 
 	private PatchTaskRequest capturedPatchRequest() {
@@ -339,9 +463,13 @@ class TaskControllerTest {
 		return "{\"id\":\"" + TASK_ID + "\",\"title\":\"Buy milk\",\"completedAt\":\"2026-12-25T10:15:30Z\"}";
 	}
 
-	private static Stream<String> invalidValidatedPatchBodies() {
-		return Stream.of("{}", "{\"title\":null}", "{\"title\":\"   \"}", "{\"title\":\"" + "a".repeat(256) + "\"}",
-				"{\"completed\":null}");
+	private static Stream<Arguments> invalidValidatedPatchBodies() {
+		String max = "a".repeat(256);
+		return Stream.of(Arguments.of("{}", "$", "must contain at least one of title or completed"),
+				Arguments.of("{\"title\":null}", "title", "must not be blank"),
+				Arguments.of("{\"title\":\"   \"}", "title", "must not be blank"),
+				Arguments.of("{\"title\":\"" + max + "\"}", "title", "must be at most 255 characters"),
+				Arguments.of("{\"completed\":null}", "completed", "must be a boolean"));
 	}
 
 	private static Stream<String> invalidBindingPatchBodies() {

@@ -24,7 +24,7 @@ Full breakdown, acceptance criteria, and verification steps: `tasks/plan.md`.
 - [ ] Human review before error handling
 
 ## Phase 3: Error handling and contract completion
-- [ ] Task 8: Problem Detail envelope for 404/405/415/500 and unmatched routes
+- [x] Task 8: Problem Detail envelope for 404/405/415/500 and unmatched routes
 - [ ] Task 9: 400 validation mapping and full status-matrix contract sweep
 
 ### Checkpoint: Contract complete
