@@ -75,6 +75,11 @@ throughout this spec.
 | Jackson | 3.0.2 | Managed by Boot BOM; camelCase JSON, ISO-8601 instants |
 | JUnit 5 / Mockito / AssertJ | Managed by Boot test starters | Existing test starters in `pom.xml` |
 | Testcontainers | 2.0.2 (BOM) | **Must be added** (see below) |
+| Spotless | 3.12.0 (Maven plugin) | Formatting gate (`spotless:check`); Eclipse JDT formatter with the project's tab style |
+| SpotBugs | 4.10.5.0 (Maven plugin) | Static analysis gate (`spotbugs:check`); `threshold=Default` (Medium and High priority), `effort=Max` |
+| JaCoCo | 0.8.16 (Maven plugin) | Coverage report written during `test`; changed-line ≥ 80% gate via `scripts/check-changed-coverage.py` |
+| OWASP dependency-check | 13.1.0 (Maven plugin) | Dependency vulnerability gate (`org.owasp:dependency-check-maven:check`); fails at CVSS ≥ 7.0 |
+| ArchUnit | 1.5.1 (`archunit-junit5`, test) | Package-cycle rule run by `./mvnw test` (`ArchitectureTest`) |
 
 **Build environment note (updated 2026-12-25):** The machine has the full OpenJDK 25.0.5.1
 JDK installed (`openjdk-25-jdk`, `javac 25.0.5.1`); `./mvnw -o -q test-compile` succeeds.
@@ -84,7 +89,8 @@ Every environment (including CI) must use a **full JDK**, not a JRE-only package
 install lacks `lib/ct.sym` and fails with `error: release version 21 not supported`. Do not
 bump `<java.version>` to 25; it is unnecessary and is an Ask-first change.
 
-**Dependencies to add (approved by the 2026-12-25 decisions; not yet in `pom.xml`):**
+**Dependencies to add (approved by the 2026-12-25 decisions; Testcontainers and Flyway
+entries not yet in `pom.xml`):**
 
 - `org.springframework.boot:spring-boot-testcontainers` (test) — provides `@ServiceConnection`.
 - `org.testcontainers:testcontainers-postgresql` (test) — PostgreSQL container module.
@@ -92,8 +98,11 @@ bump `<java.version>` to 25; it is unnecessary and is an Ask-first change.
 - `org.springframework.boot:spring-boot-starter-flyway` — Flyway auto-configuration and core.
 - `org.flywaydb:flyway-database-postgresql` (runtime) — PostgreSQL support for Flyway.
 
-Versions for all of the above are managed by the Boot 4.0.0 BOM. Any other dependency change
-is Ask first.
+Quality tooling is wired in `pom.xml` (approved 2026-12-25): `spotless-maven-plugin`
+3.12.0, `spotbugs-maven-plugin` 4.10.5.0, `jacoco-maven-plugin` 0.8.16,
+`dependency-check-maven` 13.1.0, and `com.tngtech.archunit:archunit-junit5` 1.5.1 (test,
+package-cycle architecture rule). Versions for Testcontainers and Flyway remain managed by
+the Boot 4.0.0 BOM. Any other dependency change is Ask first.
 
 No Lombok, no MapStruct, no Spring Security, no H2, no SpringDoc in V1.
 
@@ -127,8 +136,23 @@ only to run the application locally, not for tests.
 # Run one test method
 ./mvnw test -Dtest=TaskControllerTest#createTask_returns201WithLocation
 
-# Clean build + all checks
+# Clean build + tests (runs JaCoCo report and ArchUnit ArchitectureTest)
 ./mvnw clean verify
+
+# Formatting check (Spotless, Eclipse JDT, project tab style)
+./mvnw spotless:check
+
+# Static analysis (SpotBugs; Medium and High priority findings fail; compile first
+# because spotbugs:check alone skips analysis when target/classes is empty)
+./mvnw compile spotbugs:check
+
+# Changed-line coverage gate (reads the JaCoCo report from ./mvnw test; no second test run)
+python3 scripts/check-changed-coverage.py --base main
+
+# Dependency vulnerability scan (OWASP dependency-check; fails at CVSS >= 7.0).
+# Set NVD_API_KEY in the environment for online NVD updates (CI); the first sync
+# without a key can be rate-limited (HTTP 429).
+./mvnw org.owasp:dependency-check-maven:check
 
 # Run the application locally (requires a reachable PostgreSQL 17 instance)
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/tasks \
@@ -137,9 +161,13 @@ SPRING_DATASOURCE_PASSWORD=tasks \
 ./mvnw spring-boot:run
 ```
 
-- No linter or formatter plugin is configured in `pom.xml`. Match the existing source style.
-- `./mvnw test` is the verification gate for every task and before every commit. Tests must
-  not be skipped or disabled to make the build pass.
+- Formatting is enforced by Spotless (`./mvnw spotless:check`); apply with
+  `./mvnw spotless:apply`. Existing source layout and tabs (per §7) are the baseline.
+- `./mvnw test` is the verification gate for every task and before every commit; it also runs
+  ArchUnit's `ArchitectureTest` and writes `target/site/jacoco/jacoco.xml`. Tests must not be
+  skipped or disabled to make the build pass.
+- `./mvnw verify` does not run the explicit Spotless, SpotBugs, changed-coverage, or
+  dependency-check gates; run those commands directly (or in CI) per `CONSTRAINTS.md`.
 
 ---
 
@@ -551,7 +579,8 @@ Rules:
 ```
 SPEC.md                                  This specification
 docs/intent/tasks-api.md                 Confirmed intent (source for this spec)
-pom.xml                                  Maven build (Boot 4.0.0 parent)
+pom.xml                                  Maven build (Boot 4.0.0 parent) + quality plugins
+scripts/check-changed-coverage.py        Changed-line coverage gate (JaCoCo XML + git diff)
 
 src/main/java/com/example/tasks/
   TasksApiApplication.java               Spring Boot entry point (existing)
@@ -572,6 +601,7 @@ src/main/resources/
 
 src/test/java/com/example/tasks/
   TasksApiApplicationTests.java          Context load test, backed by Testcontainers Postgres
+  ArchitectureTest.java                  ArchUnit rule: zero cycles in the package graph
   task/
     TaskControllerTest.java              @WebMvcTest + @MockitoBean TaskService
     TaskRepositoryTest.java              @DataJpaTest + Testcontainers real Postgres
@@ -666,6 +696,7 @@ packages.
 | Persistence (`TaskRepositoryTest`) | `@DataJpaTest` + `@AutoConfigureTestDatabase(replace = NONE)` + `@Testcontainers` + static `@Container @ServiceConnection PostgreSQLContainer` | Real PostgreSQL behavior with the Flyway migration applied: UUID primary key round-trip (application-generated, no sequence), internal `created_at` persistence and `ORDER BY created_at, id` paging, round-trip of `null` and non-null `completed_at` in UTC, count query, delete, title check constraint (trimmed, non-empty, max length). Tests are transactional and roll back by default. |
 | Service (`TaskServiceTest`) | Plain JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`), no Spring context, with a fixed/stubbed `Clock` | Business rules: create assigns UUID, `createdAt`, and null `completedAt`; title trimming and whitespace-only rejection; get; patch (`completed: true` stamps now only on an open task; repeated `true` preserves the timestamp; `false` clears; `false` on open is a no-op; title-only; both fields); delete; not-found exceptions; atomicity (no save on invalid input); pagination delegation. |
 | Context (`TasksApiApplicationTests`) | Existing `@SpringBootTest` context load | Application context starts against Testcontainers PostgreSQL with the Flyway migration applied, not a local database. |
+| Architecture (`ArchitectureTest`) | ArchUnit JUnit 5 (`@AnalyzeClasses`, `@ArchTest`) with tests excluded | Zero cycles in the package dependency graph under `com.example.tasks`; runs with every `./mvnw test`. |
 
 Testcontainers and schema requirements:
 
@@ -709,9 +740,10 @@ automated test, including at minimum:
 - Errors: every status in §5.5 uses the correct `type`, `title`, `status`, `detail`,
   `instance`; `errors` appears only on `400`; `405` has `Allow`; `500` hides exception text;
   `Content-Type` is `application/problem+json`.
-- Numeric coverage gates are governed by `CONSTRAINTS.md`: the floor applies now, and the
-  coverage gate applies once JaCoCo is wired per its Planned gates. The behavioral coverage
-  above is mandatory regardless of numeric thresholds.
+- Numeric coverage gates are governed by `CONSTRAINTS.md`: changed lines must have ≥ 80%
+  coverage, measured from the JaCoCo report produced by `./mvnw test` via
+  `scripts/check-changed-coverage.py` (no second test run). The behavioral coverage above is
+  mandatory regardless of numeric thresholds.
 
 `@WebMvcTest` slice behavior is documented in the Spring Boot testing reference; test-slice
 package names differ from Boot 3.x because Boot 4 split test auto-configuration into modules
@@ -737,8 +769,8 @@ package names differ from Boot 3.x because Boot 4 split test auto-configuration 
 
 ### Ask first
 
-- Adding or changing dependencies in `pom.xml` beyond the Testcontainers and Flyway modules
-  approved by this spec.
+- Adding or changing dependencies in `pom.xml` beyond the Testcontainers, Flyway, ArchUnit,
+  and quality-plugin modules approved by this spec.
 - Any schema change beyond the initial V1 Flyway migration (new or edited migration,
   constraint, index); migration tooling is fixed to Flyway.
 - Changing an endpoint, status code, JSON field name, error member, problem type URN,
