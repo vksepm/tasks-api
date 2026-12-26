@@ -228,7 +228,7 @@ with pagination in Task 7.)
 ### Phase 2: Service and HTTP happy paths
 
 #### Task 4: TaskService with clock, transactions, and idempotent PATCH
-- [ ] Task 4 complete
+- [x] Task 4 complete
 
 **Description:** Implement the transactional service: create/get/patch/delete, server-owned
 timestamps from an injected `Clock`, UUID generation, `TaskNotFoundException`, and the
@@ -236,27 +236,27 @@ completion idempotency state machine. Add `ClockConfig` and service unit tests w
 a controllable test clock.
 
 **Acceptance criteria:**
-- [ ] `ClockConfig` exposes `Clock.systemUTC()`; `TaskService` receives it via constructor
+- [x] `ClockConfig` exposes `Clock.systemUTC()`; `TaskService` receives it via constructor
   injection and never calls `Instant.now()` directly (also verified for all task code).
-- [ ] `create`: generates `UUID.randomUUID()`, sets `createdAt` from the clock and
+- [x] `create`: generates `UUID.randomUUID()`, sets `createdAt` from the clock and
   `completedAt = null`, saves, and returns `TaskResponse`; repeated calls create distinct tasks
   (non-idempotent).
-- [ ] `get`/`patch`/`delete` throw `TaskNotFoundException` (with the id) when the row is absent;
+- [x] `get`/`patch`/`delete` throw `TaskNotFoundException` (with the id) when the row is absent;
   no save/delete is attempted on missing rows.
-- [ ] `patch` applies: present title (same trimmed value is a no-op; never touches `completedAt`
+- [x] `patch` applies: present title (same trimmed value is a no-op; never touches `completedAt`
   or `createdAt`), `completed=true` stamps `clock.instant()` only when `completedAt` is currently
   `null` (repeated `true`, even with the clock advanced, preserves the original timestamp),
   `completed=false` clears it to `null` (repeat on open is a no-op), both fields together, and
   complete → reopen → complete stamps a fresh timestamp.
-- [ ] All transaction boundaries are on `TaskService`; controller performs no persistence calls;
+- [x] All transaction boundaries are on `TaskService`; controller performs no persistence calls;
   writes are committed before the response is returned.
-- [ ] `TaskServiceTest` is plain JUnit 5 + `@ExtendWith(MockitoExtension.class)` with a
+- [x] `TaskServiceTest` is plain JUnit 5 + `@ExtendWith(MockitoExtension.class)` with a
   fixed/advancing `Clock` and covers every rule above, including clock stamping and no-op saves.
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskServiceTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: grep confirms no `Instant.now()` in main sources; `ArchitectureTest` has no
+- [x] `./mvnw test -Dtest=TaskServiceTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: grep confirms no `Instant.now()` in main sources; `ArchitectureTest` has no
   cycles.
 
 **Dependencies:** Tasks 2, 3
