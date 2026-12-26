@@ -10,15 +10,19 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.example.tasks.config.JacksonConfig;
 import com.example.tasks.error.RequestValidationException;
+import com.example.tasks.error.RequestValidationException.FieldViolation;
+import com.example.tasks.task.dto.PageResponse;
 import com.example.tasks.task.dto.PatchTaskRequest;
 import com.example.tasks.task.dto.TaskResponse;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -27,6 +31,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @WebMvcTest(TaskController.class)
 @Import(JacksonConfig.class)
@@ -192,6 +197,132 @@ class TaskControllerTest {
 				.hasStatus4xxClientError();
 
 		verifyNoInteractions(this.taskService);
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks defaults to page 0 and size 20")
+	void listTasks_usesDefaultPagination() {
+		given(this.taskService.list(0, 20)).willReturn(new PageResponse(List.of(), 0, 20, 0));
+
+		assertThat(this.mvc.get().uri("/tasks")).hasStatusOk().hasContentType(MediaType.APPLICATION_JSON).bodyJson()
+				.isStrictlyEqualTo("{\"items\":[],\"page\":0,\"size\":20,\"total\":0}");
+		verify(this.taskService).list(0, 20);
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks echoes explicit page and size")
+	void listTasks_usesExplicitPageAndSize() {
+		given(this.taskService.list(2, 5))
+				.willReturn(new PageResponse(List.of(new TaskResponse(TASK_ID, "Buy milk", null)), 2, 5, 42));
+
+		assertThat(this.mvc.get().uri("/tasks").param("page", "2").param("size", "5")).hasStatusOk().bodyJson()
+				.isStrictlyEqualTo("{\"items\":[{\"id\":\"" + TASK_ID
+						+ "\",\"title\":\"Buy milk\",\"completedAt\":null}],\"page\":2,\"size\":5,\"total\":42}");
+		verify(this.taskService).list(2, 5);
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks treats empty page and size as defaults")
+	void listTasks_usesDefaultsForEmptyParameters() {
+		given(this.taskService.list(0, 20)).willReturn(new PageResponse(List.of(), 0, 20, 0));
+
+		assertThat(this.mvc.get().uri("/tasks").param("page", "").param("size", "")).hasStatusOk();
+		verify(this.taskService).list(0, 20);
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks accepts the maximum size of 100")
+	void listTasks_acceptsMaximumSize() {
+		given(this.taskService.list(0, 100)).willReturn(new PageResponse(List.of(), 0, 100, 0));
+
+		assertThat(this.mvc.get().uri("/tasks").param("size", "100")).hasStatusOk().bodyJson()
+				.isStrictlyEqualTo("{\"items\":[],\"page\":0,\"size\":100,\"total\":0}");
+		verify(this.taskService).list(0, 100);
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks returns an empty page with the real total past the end")
+	void listTasks_returnsEmptyPageWithRealTotalPastTheEnd() {
+		given(this.taskService.list(9, 20)).willReturn(new PageResponse(List.of(), 9, 20, 3));
+
+		assertThat(this.mvc.get().uri("/tasks").param("page", "9")).hasStatusOk().bodyJson()
+				.isStrictlyEqualTo("{\"items\":[],\"page\":9,\"size\":20,\"total\":3}");
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks includes open and completed tasks in items and total")
+	void listTasks_includesCompletedTasks() {
+		given(this.taskService.list(0, 20))
+				.willReturn(new PageResponse(
+						List.of(new TaskResponse(TASK_ID, "Buy milk", null), new TaskResponse(
+								UUID.fromString("9b2c4d6e-1f3a-4b5c-8d7e-6f0a1b2c3d4e"), "Pay rent", COMPLETED_AT)),
+						0, 20, 2));
+
+		assertThat(this.mvc.get().uri("/tasks")).hasStatusOk().bodyJson().isStrictlyEqualTo(
+				"{\"items\":[{\"id\":\"" + TASK_ID + "\",\"title\":\"Buy milk\",\"completedAt\":null},{\"id\":"
+						+ "\"9b2c4d6e-1f3a-4b5c-8d7e-6f0a1b2c3d4e\",\"title\":\"Pay rent\","
+						+ "\"completedAt\":\"2026-12-25T10:15:30Z\"}],\"page\":0,\"size\":20,\"total\":2}");
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks ignores unknown query parameters")
+	void listTasks_ignoresUnknownQueryParameters() {
+		given(this.taskService.list(0, 20)).willReturn(new PageResponse(List.of(), 0, 20, 0));
+
+		assertThat(this.mvc.get().uri("/tasks").param("sort", "title").param("completed", "true")).hasStatusOk();
+		verify(this.taskService).list(0, 20);
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks rejects a negative page")
+	void listTasks_rejectsNegativePage() {
+		assertListValidationFails("page", "-1");
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks rejects size below 1")
+	void listTasks_rejectsSizeBelowOne() {
+		assertListValidationFails("size", "0");
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks rejects size above 100")
+	void listTasks_rejectsSizeAbove100() {
+		assertListValidationFails("size", "101");
+	}
+
+	@Test
+	@DisplayName("The one where GET /tasks reports both pagination errors at once")
+	void listTasks_rejectsBothInvalidParameters() {
+		MvcTestResult result = this.mvc.get().uri("/tasks").param("page", "-1").param("size", "101").exchange();
+
+		assertValidationFailure(result, "page", "size");
+		verifyNoInteractions(this.taskService);
+	}
+
+	@ParameterizedTest(name = "The one where GET /tasks rejects non-integer {0}")
+	@ValueSource(strings = {"page", "size"})
+	@DisplayName("The one where GET /tasks rejects non-integer pagination")
+	void listTasks_rejectsNonIntegerParameter(String parameter) {
+		assertThat(this.mvc.get().uri("/tasks").param(parameter, "abc")).hasStatus4xxClientError();
+		verifyNoInteractions(this.taskService);
+	}
+
+	private void assertListValidationFails(String parameter, String value) {
+		MvcTestResult result = this.mvc.get().uri("/tasks").param(parameter, value).exchange();
+
+		assertValidationFailure(result, parameter);
+		verifyNoInteractions(this.taskService);
+	}
+
+	private static void assertValidationFailure(MvcTestResult result, String... expectedFields) {
+		Throwable failure = result.getUnresolvedException();
+		while (failure != null && !(failure instanceof RequestValidationException)) {
+			failure = failure.getCause();
+		}
+		assertThat(failure).isInstanceOf(RequestValidationException.class);
+		assertThat(((RequestValidationException) failure).getErrors()).extracting(FieldViolation::field)
+				.containsExactly(expectedFields);
 	}
 
 	private PatchTaskRequest capturedPatchRequest() {

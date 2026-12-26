@@ -16,11 +16,11 @@ Full breakdown, acceptance criteria, and verification steps: `tasks/plan.md`.
 - [x] Task 4: TaskService with clock, transactions, and idempotent PATCH
 - [x] Task 5: TaskController — POST create and GET by id (happy paths)
 - [x] Task 6: PATCH complete/title and DELETE endpoints
-- [ ] Task 7: GET /tasks pagination
+- [x] Task 7: GET /tasks pagination
 
 ### Checkpoint: Core flows
-- [ ] Valid-path CRUD, idempotency, delete, pagination proven by tests
-- [ ] `./mvnw test`, Spotless, SpotBugs, ArchitectureTest pass
+- [x] Valid-path CRUD, idempotency, delete, pagination proven by tests
+- [x] `./mvnw test`, Spotless, SpotBugs, ArchitectureTest pass
 - [ ] Human review before error handling
 
 ## Phase 3: Error handling and contract completion

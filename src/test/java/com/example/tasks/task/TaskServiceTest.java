@@ -9,12 +9,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.example.tasks.error.TaskNotFoundException;
+import com.example.tasks.task.dto.PageResponse;
 import com.example.tasks.task.dto.PatchTaskRequest;
 import com.example.tasks.task.dto.TaskResponse;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,12 +26,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("The one where task business rules are enforced")
 class TaskServiceTest {
 
 	private static final UUID TASK_ID = UUID.fromString("3fa85f64-5717-4562-b3fc-2c963f66afa6");
+
+	private static final UUID SECOND_ID = UUID.fromString("9b2c4d6e-1f3a-4b5c-8d7e-6f0a1b2c3d4e");
 
 	private static final Instant CREATED_AT = Instant.parse("2026-12-25T09:00:00Z");
 
@@ -268,6 +274,39 @@ class TaskServiceTest {
 				(exception) -> assertThat(((TaskNotFoundException) exception).getTaskId()).isEqualTo(TASK_ID));
 		verify(this.repository, never()).delete(any(Task.class));
 		verify(this.repository, never()).save(any(Task.class));
+	}
+
+	@Test
+	@DisplayName("The one where list delegates the page request and maps open and completed tasks")
+	void list_delegatesPageRequestAndMapsItems() {
+		Task open = new Task(TASK_ID, "Buy milk", null, CREATED_AT);
+		Task completed = new Task(SECOND_ID, "Pay rent", NOW, CREATED_AT);
+		PageRequest pageable = PageRequest.of(1, 2);
+		given(this.repository.findAllByOrderByCreatedAtAscIdAsc(pageable))
+				.willReturn(new PageImpl<>(List.of(open, completed), pageable, 7));
+
+		PageResponse response = this.service.list(1, 2);
+
+		assertThat(response.items()).containsExactly(new TaskResponse(TASK_ID, "Buy milk", null),
+				new TaskResponse(SECOND_ID, "Pay rent", NOW));
+		assertThat(response.page()).isEqualTo(1);
+		assertThat(response.size()).isEqualTo(2);
+		assertThat(response.total()).isEqualTo(7);
+	}
+
+	@Test
+	@DisplayName("The one where list returns an empty page with the real total past the last page")
+	void list_returnsEmptyPageWithRealTotalPastTheEnd() {
+		PageRequest pageable = PageRequest.of(9, 20);
+		given(this.repository.findAllByOrderByCreatedAtAscIdAsc(pageable))
+				.willReturn(new PageImpl<>(List.of(), pageable, 3));
+
+		PageResponse response = this.service.list(9, 20);
+
+		assertThat(response.items()).isEmpty();
+		assertThat(response.page()).isEqualTo(9);
+		assertThat(response.size()).isEqualTo(20);
+		assertThat(response.total()).isEqualTo(3);
 	}
 
 	private void givenExistingTask(Task task) {

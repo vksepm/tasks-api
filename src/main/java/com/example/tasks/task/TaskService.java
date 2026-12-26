@@ -1,10 +1,13 @@
 package com.example.tasks.task;
 
 import com.example.tasks.error.TaskNotFoundException;
+import com.example.tasks.task.dto.PageResponse;
 import com.example.tasks.task.dto.PatchTaskRequest;
 import com.example.tasks.task.dto.TaskResponse;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,13 @@ public class TaskService {
 	@Transactional(readOnly = true)
 	public TaskResponse get(UUID id) {
 		return toResponse(findTask(id));
+	}
+
+	@Transactional(readOnly = true)
+	public PageResponse list(int page, int size) {
+		Page<Task> tasks = this.repository.findAllByOrderByCreatedAtAscIdAsc(PageRequest.of(page, size));
+		return new PageResponse(tasks.getContent().stream().map(TaskService::toResponse).toList(), page, size,
+				tasks.getTotalElements());
 	}
 
 	@Transactional

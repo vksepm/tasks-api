@@ -343,7 +343,7 @@ the full error-path assertions land in Task 9.
 ---
 
 #### Task 7: GET /tasks pagination
-- [ ] Task 7 complete
+- [x] Task 7 complete
 
 **Description:** Add the paginated list envelope and endpoint: `PageResponse`, service list
 delegation to the creation-ordered repository query, query parameter handling with defaults
@@ -351,23 +351,23 @@ and bounds (`page >= 0`, `1 <= size <= 100`), and controller/service tests. Erro
 assertions for invalid query parameters are completed in Task 9.
 
 **Acceptance criteria:**
-- [ ] `PageResponse` has exactly `items`, `page`, `size`, `total`; `items` contains
+- [x] `PageResponse` has exactly `items`, `page`, `size`, `total`; `items` contains
   `TaskResponse` objects; completed tasks are included; `total` is the unfiltered count.
-- [ ] `TaskService` list method delegates with `PageRequest.of(page, size)` to the repository's
+- [x] `TaskService` list method delegates with `PageRequest.of(page, size)` to the repository's
   explicit `created_at ASC, id ASC` query and maps entities to DTOs.
-- [ ] `GET /tasks` defaults to `page=0,size=20`; empty parameters use defaults; echoes effective
+- [x] `GET /tasks` defaults to `page=0,size=20`; empty parameters use defaults; echoes effective
   `page`/`size`; `page` past the end returns `200` with `items: []` and real `total`; `size=100`
   is accepted; `page < 0`, `size < 1`, `size > 100`, or non-integer values are rejected (never
   clamped/rounded) with field errors for each invalid parameter; unknown query parameters are
   ignored.
-- [ ] Controller slice tests cover defaults, explicit values, empty parameters, `size=100`, page
+- [x] Controller slice tests cover defaults, explicit values, empty parameters, `size=100`, page
   past end, and completed tasks; service tests verify `PageRequest` delegation and mapping;
   repository ordering is covered in Task 2.
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskControllerTest,TaskServiceTest,TaskRepositoryTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: response JSON keys are exactly `items`, `page`, `size`, `total`; item keys
+- [x] `./mvnw test -Dtest=TaskControllerTest,TaskServiceTest,TaskRepositoryTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: response JSON keys are exactly `items`, `page`, `size`, `total`; item keys
   are exactly `id`, `title`, `completedAt`.
 
 **Dependencies:** Tasks 2, 4, 5
@@ -383,10 +383,10 @@ assertions for invalid query parameters are completed in Task 9.
 
 ### Checkpoint: Core flows (after Tasks 4–7)
 
-- [ ] Valid-path CRUD, completion/reopen idempotency, title updates, hard delete, and pagination
+- [x] Valid-path CRUD, completion/reopen idempotency, title updates, hard delete, and pagination
   work end-to-end in the controller/service/repository tests.
-- [ ] Fixed-clock service tests prove timestamp stamping/preservation rules.
-- [ ] `./mvnw test`, Spotless, SpotBugs, and `ArchitectureTest` pass with zero skips.
+- [x] Fixed-clock service tests prove timestamp stamping/preservation rules.
+- [x] `./mvnw test`, Spotless, SpotBugs, and `ArchitectureTest` pass with zero skips.
 - [ ] Review with human before error-handling work.
 
 ### Phase 3: Error handling and contract completion
