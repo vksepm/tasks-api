@@ -25,11 +25,11 @@ Full breakdown, acceptance criteria, and verification steps: `tasks/plan.md`.
 
 ## Phase 3: Error handling and contract completion
 - [x] Task 8: Problem Detail envelope for 404/405/415/500 and unmatched routes
-- [ ] Task 9: 400 validation mapping and full status-matrix contract sweep
+- [x] Task 9: 400 validation mapping and full status-matrix contract sweep
 
 ### Checkpoint: Contract complete
-- [ ] Every SPEC §5.4 row and §5.5–§5.7 rule has a test
-- [ ] Full test suite, Spotless, SpotBugs, ArchitectureTest, changed-coverage pass
+- [x] Every SPEC §5.4 row and §5.5–§5.7 rule has a test
+- [x] Full test suite, Spotless, SpotBugs, ArchitectureTest, changed-coverage pass
 - [ ] Human review before CI work
 
 ## Phase 4: CI

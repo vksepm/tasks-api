@@ -4,21 +4,28 @@ import com.example.tasks.error.RequestValidationException.FieldViolation;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 // RFC 9457 ProblemDetail envelope and ResponseEntityExceptionHandler extension points verified against:
 // https://docs.spring.io/spring-framework/reference/7.0/web/webmvc/mvc-ann-rest-exceptions.html
@@ -35,9 +42,44 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(RequestValidationException.class)
 	public ResponseEntity<Object> handleRequestValidation(RequestValidationException ex, WebRequest request) {
-		ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Request validation failed.");
-		body.setProperty("errors", ex.getErrors());
-		return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+		return handleExceptionInternal(ex, badRequest(ex.getErrors()), new HttpHeaders(), HttpStatus.BAD_REQUEST,
+				request);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		List<FieldViolation> errors = ex.getBindingResult().getFieldErrors().stream()
+				.map((error) -> new FieldViolation(error.getField(), error.getDefaultMessage())).toList();
+		return handleExceptionInternal(ex, badRequest(errors), headers, status, request);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return handleExceptionInternal(ex, badRequest(List.of(describeUnreadable(ex))), headers, status, request);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+			HttpStatusCode status, WebRequest request) {
+		String field = (ex instanceof MethodArgumentTypeMismatchException mismatch)
+				? mismatch.getName()
+				: ex.getPropertyName();
+		if (field == null) {
+			field = "$";
+		}
+		String message = "id".equals(field) ? "must be a valid UUID" : "must be an integer";
+		return handleExceptionInternal(ex, badRequest(List.of(new FieldViolation(field, message))), headers, status,
+				request);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return handleExceptionInternal(ex,
+				badRequest(List.of(new FieldViolation(ex.getParameterName(), "is required"))), headers, status,
+				request);
 	}
 
 	@Override
@@ -96,6 +138,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND,
 				"The requested resource was not found.");
 		return handleExceptionInternal(ex, body, headers, status, request);
+	}
+
+	private static ProblemDetail badRequest(List<FieldViolation> errors) {
+		ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Request validation failed.");
+		body.setProperty("errors", errors);
+		return body;
+	}
+
+	private static FieldViolation describeUnreadable(HttpMessageNotReadableException ex) {
+		Throwable cause = ex.getCause();
+		while (cause != null) {
+			if (cause instanceof UnrecognizedPropertyException unrecognized) {
+				return new FieldViolation(unrecognized.getPropertyName(), "unknown field");
+			}
+			if (cause instanceof JacksonException jackson) {
+				List<JacksonException.Reference> path = jackson.getPath();
+				if (path != null && !path.isEmpty()) {
+					String propertyName = path.get(path.size() - 1).getPropertyName();
+					if (propertyName != null) {
+						return new FieldViolation(propertyName, "must be a valid value");
+					}
+				}
+			}
+			cause = cause.getCause();
+		}
+		return new FieldViolation("$", "must be valid JSON");
 	}
 
 	private static ProblemDetail toEnvelope(Object body, HttpStatusCode statusCode, WebRequest request) {
