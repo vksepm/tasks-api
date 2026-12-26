@@ -272,28 +272,28 @@ a controllable test clock.
 ---
 
 #### Task 5: TaskController — POST create and GET by id (happy paths)
-- [ ] Task 5 complete
+- [x] Task 5 complete
 
 **Description:** Create the REST controller with `POST /tasks` and `GET /tasks/{id}`: JSON
 binding, validation hookup, `201` + `Location: /tasks/{uuid}` + created body, and `200` task
 body. Error-path assertions for these endpoints are completed in Tasks 8–9.
 
 **Acceptance criteria:**
-- [ ] `TaskController` is `@RestController` + `@RequestMapping("/tasks")` with constructor
+- [x] `TaskController` is `@RestController` + `@RequestMapping("/tasks")` with constructor
   injection of `TaskService`; no error bodies are built in the controller.
-- [ ] `POST /tasks` accepts `CreateTaskRequest`, returns `201 Created`, `Location:
+- [x] `POST /tasks` accepts `CreateTaskRequest`, returns `201 Created`, `Location:
   /tasks/{id}`, `Content-Type: application/json`, and the created open task representation;
   whitespace around `title` is trimmed before the service call.
-- [ ] `GET /tasks/{id}` binds the path variable as `UUID` and returns `200` with the task
+- [x] `GET /tasks/{id}` binds the path variable as `UUID` and returns `200` with the task
   representation; unknown/malformed/missing error branches are covered in Task 9.
-- [ ] `TaskControllerTest` uses `@WebMvcTest(TaskController.class)` with `@MockitoBean
+- [x] `TaskControllerTest` uses `@WebMvcTest(TaskController.class)` with `@MockitoBean
   TaskService` (Boot 4 package names verified) and MockMvc (MockMvcTester preferred) and proves
   routing, `Location`, JSON shape/fields, trimmed-title delegation, and `200` retrieval.
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskControllerTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: controller test confirms response JSON has only `id`, `title`,
+- [x] `./mvnw test -Dtest=TaskControllerTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: controller test confirms response JSON has only `id`, `title`,
   `completedAt`.
 
 **Dependencies:** Tasks 3, 4
