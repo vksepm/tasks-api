@@ -1,0 +1,114 @@
+# CI workflow enforcing every quality gate in CONSTRAINTS.md.
+#
+# Verified references:
+# - Workflow syntax (`on`, `permissions`, `runs-on`):
+#   https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+# - actions/checkout v7.0.1; `fetch-depth: 0` fetches all history for all branches and tags:
+#   https://github.com/actions/checkout
+# - actions/setup-java v6.3.0; Temurin JDK 25 and Maven cache:
+#   https://github.com/actions/setup-java
+# - gitleaks CLI v8.30.1 `dir` command (`--redact`, `--no-banner`):
+#   https://github.com/gitleaks/gitleaks
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  verify:
+    name: Verify quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up full JDK 25 (targets Java 21)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Contract scan - disabled tests and test-skip flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -rnE '@Disabled|@Ignore|Assumptions\.' src/test/java; then
+            echo "::error::Disabled, ignored, or skipped tests are forbidden by CONSTRAINTS.md."
+            exit 1
+          fi
+          if grep -nE 'skipTests|maven\.test\.skip' pom.xml; then
+            echo "::error::Test-skip flags are forbidden in pom.xml by CONSTRAINTS.md."
+            exit 1
+          fi
+
+      - name: Secrets scan (gitleaks)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}" \
+            -o "/tmp/${tarball}"
+          echo "${GITLEAKS_SHA256}  /tmp/${tarball}" | sha256sum --check --strict
+          mkdir -p /tmp/gitleaks
+          tar -xzf "/tmp/${tarball}" -C /tmp/gitleaks gitleaks
+          /tmp/gitleaks/gitleaks dir . --redact --no-banner
+
+      - name: Format check (Spotless, D2)
+        run: ./mvnw -B spotless:check
+
+      - name: Compile and static analysis (SpotBugs, D1/D3)
+        run: ./mvnw -B compile spotbugs:check
+
+      - name: API contract coverage checklist (SPEC section 5.4)
+        run: python3 scripts/check-contract-coverage.py
+
+      - name: Tests (D1 compile, D6 ArchUnit, contract tests, JaCoCo)
+        run: ./mvnw -B test
+
+      - name: Changed-line coverage (D4)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Make the main base ref explicit for the merge-base diff.
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if [ "$(git symbolic-ref --short -q HEAD || true)" != "main" ]; then
+            git branch --force main refs/remotes/origin/main
+          fi
+          set +e
+          python3 scripts/check-changed-coverage.py --base main
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::error::Changed-line coverage checker could not run (exit 2)."
+          fi
+          exit "$status"
+
+      - name: Dependency vulnerability scan (D5)
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          SONATYPE_OSS_INDEX_TOKEN: ${{ secrets.SONATYPE_OSS_INDEX_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${NVD_API_KEY:-}" ]; then
+            echo "::error::NVD_API_KEY repository secret is not configured."
+            exit 1
+          fi
+          ./mvnw -B org.owasp:dependency-check-maven:check

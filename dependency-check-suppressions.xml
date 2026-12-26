@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+	<!--
+		CVE-2022-31691 affects the YAML editing support in Spring Tools 4 for Eclipse
+		(4.0.0-4.16.0) and VSCode YAML editor extensions, via embedded SnakeYAML.
+		It does not affect the spring-boot-devtools runtime jar. Dependency-check
+		matches devtools 4.0.11 to the IDE CPE cpe:/a:vmware:spring_tools because
+		both ship 4.x versions under similar product names.
+
+		Advisory: https://spring.io/security/cve-2022-31691
+		NVD: https://nvd.nist.gov/vuln/detail/CVE-2022-31691
+	-->
+	<suppress>
+		<notes><![CDATA[
+		False positive: cpe:/a:vmware:spring_tools identifies Spring Tools for
+		Eclipse (IDE), not spring-boot-devtools. CVE-2022-31691 affects the IDE's
+		SnakeYAML-based YAML editor, not the devtools runtime jar.
+		]]></notes>
+		<packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
+		<cpe>cpe:/a:vmware:spring_tools</cpe>
+	</suppress>
+</suppressions>
