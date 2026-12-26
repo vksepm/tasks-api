@@ -307,7 +307,7 @@ body. Error-path assertions for these endpoints are completed in Tasks 8–9.
 ---
 
 #### Task 6: PATCH complete/title and DELETE endpoints
-- [ ] Task 6 complete
+- [x] Task 6 complete
 
 **Description:** Add `PATCH /tasks/{id}` (presence-aware title/completed update passed to the
 service) and `DELETE /tasks/{id}` (`204` empty body). Boundary validation rejects invalid patch
@@ -315,22 +315,22 @@ bodies before the service is called; mapping those failures to the Problem Detai
 the full error-path assertions land in Task 9.
 
 **Acceptance criteria:**
-- [ ] `PATCH /tasks/{id}` accepts `PatchTaskRequest`, validates at least one of `title` or
+- [x] `PATCH /tasks/{id}` accepts `PatchTaskRequest`, validates at least one of `title` or
   `completed` is present, trims `title`, rejects explicit nulls/blank/over-length titles and
   non-boolean/null `completed` before invoking the service, and returns `200` with the full
   updated task.
-- [ ] `DELETE /tasks/{id}` delegates the hard delete and returns `204 No Content` with an empty
+- [x] `DELETE /tasks/{id}` delegates the hard delete and returns `204 No Content` with an empty
   body.
-- [ ] Controller tests prove: `completed: true|false`, title-only, both fields, and repeat
+- [x] Controller tests prove: `completed: true|false`, title-only, both fields, and repeat
   requests delegate correctly and return the service representation; invalid bodies
   (`{}`, `"title": null`, whitespace/too-long title, string/number/null `completed`,
   unknown `completedAt`) never invoke the service; `DELETE` returns `204`.
-- [ ] Controller tests are extended in Task 9 for the corresponding `400`/`404`/`415` envelopes.
+- [x] Controller tests are extended in Task 9 for the corresponding `400`/`404`/`415` envelopes.
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskControllerTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: `DELETE` response has empty body and status 204.
+- [x] `./mvnw test -Dtest=TaskControllerTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: `DELETE` response has empty body and status 204.
 
 **Dependencies:** Task 5
 

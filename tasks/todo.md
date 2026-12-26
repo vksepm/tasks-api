@@ -15,7 +15,7 @@ Full breakdown, acceptance criteria, and verification steps: `tasks/plan.md`.
 ## Phase 2: Service and HTTP happy paths
 - [x] Task 4: TaskService with clock, transactions, and idempotent PATCH
 - [x] Task 5: TaskController — POST create and GET by id (happy paths)
-- [ ] Task 6: PATCH complete/title and DELETE endpoints
+- [x] Task 6: PATCH complete/title and DELETE endpoints
 - [ ] Task 7: GET /tasks pagination
 
 ### Checkpoint: Core flows
