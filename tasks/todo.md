@@ -30,12 +30,12 @@ Full breakdown, acceptance criteria, and verification steps: `tasks/plan.md`.
 ### Checkpoint: Contract complete
 - [x] Every SPEC §5.4 row and §5.5–§5.7 rule has a test
 - [x] Full test suite, Spotless, SpotBugs, ArchitectureTest, changed-coverage pass
-- [ ] Human review before CI work
+- [x] Human review before CI work
 
 ## Phase 4: CI
-- [ ] Task 10: CI workflow enforcing all CONSTRAINTS gates (Ask-first approval)
+- [x] Task 10: CI workflow enforcing all CONSTRAINTS gates (owner approved 2026-12-25)
 
 ### Checkpoint: Complete
-- [ ] All SPEC §10 success criteria verified
-- [ ] No scope creep or skipped/weak tests
+- [x] All SPEC §10 success criteria verified
+- [x] No scope creep or skipped/weak tests
 - [ ] Human review and approval before merge

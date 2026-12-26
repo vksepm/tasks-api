@@ -498,12 +498,12 @@ SPEC §5.4 matrix and §8 required-coverage list across all endpoints.
   shape; 500 leaks nothing.
 - [x] Full `./mvnw test`, Spotless, SpotBugs, `ArchitectureTest`, and changed-line coverage gate
   pass; no skipped tests or TODO stubs.
-- [ ] Review with human before CI work.
+- [x] Review with human before CI work.
 
 ### Phase 4: CI
 
 #### Task 10: CI workflow enforcing all CONSTRAINTS gates
-- [ ] Task 10 complete (requires owner approval — Ask-first)
+- [x] Task 10 complete (owner approved 2026-12-25)
 
 **Description:** Add the CI pipeline (assumed GitHub Actions; confirm provider) that runs every
 quality gate in `CONSTRAINTS.md` on push and pull request, with Docker available for
@@ -511,28 +511,29 @@ Testcontainers, full JDK 25 targeting 21, and `NVD_API_KEY` supplied from a repo
 This is an Ask-first change per SPEC §9 and `CONSTRAINTS.md` planned gates.
 
 **Acceptance criteria:**
-- [ ] Workflow has checkout with full history (needed for the coverage merge-base), full JDK 25
+- [x] Workflow has checkout with full history (needed for the coverage merge-base), full JDK 25
   setup (Temurin or equivalent, not JRE-only), Maven cache, and runs on `ubuntu-latest`.
-- [ ] Gates run and fail the job on violation: `./mvnw -B test` (D1 compile + D6 ArchUnit +
+- [x] Gates run and fail the job on violation: `./mvnw -B test` (D1 compile + D6 ArchUnit +
   contract tests + JaCoCo), `./mvnw -B spotless:check` (D2), `./mvnw -B compile spotbugs:check`
   (D3), `python3 scripts/check-changed-coverage.py --base main` with exit code 2 treated as
   failure (D4), `./mvnw -B org.owasp:dependency-check-maven:check` with `NVD_API_KEY` from
   secrets and no key value in logs (D5).
-- [ ] Planned contract gates run: disabled-test scan, test-skip-flag scan (verify the
+- [x] Planned contract gates run: disabled-test scan, test-skip-flag scan (verify the
   `CONSTRAINTS.md` grep regex actually detects `@Disabled`/`Assumptions.` before relying on it),
   and gitleaks scan (`gitleaks dir . --redact --no-banner` or pinned action).
-- [ ] Coverage base works on PRs: local `main` ref is fetched/available (or `--base origin/main`
+- [x] Coverage base works on PRs: local `main` ref is fetched/available (or `--base origin/main`
   with the matching ref) and the script runs after tests have produced JaCoCo XML.
-- [ ] No secrets or credentials in the workflow file; action versions pinned and verified;
+- [x] No secrets or credentials in the workflow file; action versions pinned and verified;
   owner has approved CI configuration, `NVD_API_KEY` is available in the local environment,
   and the repository secret of the same name is configured for CI.
-- [ ] An API contract coverage step/checklist ensures 100% of SPEC §5.4 rows remain covered.
+- [x] An API contract coverage step/checklist ensures 100% of SPEC §5.4 rows remain covered.
 
 **Verification:**
-- [ ] Workflow YAML parses cleanly (e.g., `actionlint` if available); all commands match
+- [x] Workflow YAML parses cleanly (e.g., `actionlint` if available); all commands match
   `CONSTRAINTS.md`/SPEC §3.
 - [ ] If a remote is available: push/PR run is green and a deliberate gate violation fails.
-- [ ] Manual check: secrets referenced only via `${{ secrets.NVD_API_KEY }}` / env, never echoed.
+  (Blocked: no git remote is configured in this repository.)
+- [x] Manual check: secrets referenced only via `${{ secrets.NVD_API_KEY }}` / env, never echoed.
 
 **Dependencies:** Tasks 1–9; owner approval (Ask-first)
 
@@ -543,11 +544,12 @@ This is an Ask-first change per SPEC §9 and `CONSTRAINTS.md` planned gates.
 
 ### Checkpoint: Complete
 
-- [ ] All SPEC §10 success criteria (1–9) verified with evidence.
-- [ ] Full `./mvnw test`, Spotless, SpotBugs, dependency-check, changed-line coverage, and CI
+- [x] All SPEC §10 success criteria (1–9) verified with evidence.
+- [x] Full `./mvnw test`, Spotless, SpotBugs, dependency-check, changed-line coverage, and CI
   workflow green (or documented blocker if no remote/secret).
-- [ ] No scope creep: no extra endpoints/fields/parameters/dependencies, no auth or soft delete.
-- [ ] Framework patterns cited with official docs URLs in PR/code comments.
+  (Local gates green; push/PR run blocked: no git remote is configured.)
+- [x] No scope creep: no extra endpoints/fields/parameters/dependencies, no auth or soft delete.
+- [x] Framework patterns cited with official docs URLs in PR/code comments.
 - [ ] Human review and approval before merge.
 
 ## Risks and Mitigations

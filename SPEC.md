@@ -5,7 +5,7 @@ Source intent: `docs/intent/tasks-api.md` (confirmed 2026-12-25)
 Date: 2026-12-25
 
 > Framework behavior referenced below was checked against the official documentation for the
-> versions in `pom.xml` (Spring Boot 4.0.0 → Spring Framework 7.0.1, Testcontainers 2.0.2,
+> versions in `pom.xml` (Spring Boot 4.0.11 → Spring Framework 7.0.12, Testcontainers 2.0.5,
 > Flyway 11.14.1).
 > See [References](#references). URLs under `/spring-boot/4.0/` are the canonical location for
 > the 4.0.0 release line (`docs.spring.io/spring-boot/4.0.0/...` redirects there).
@@ -14,7 +14,7 @@ Date: 2026-12-25
 
 ## 1. Objective
 
-Build a small CRUD HTTP API for tasks on the existing Spring Boot 4.0.0 + PostgreSQL skeleton.
+Build a small CRUD HTTP API for tasks on the existing Spring Boot 4.0.11 + PostgreSQL skeleton.
 
 - **User:** the owner, using their own scripts and REST clients (curl, Postman, etc.). No
   third-party consumers.
@@ -64,17 +64,17 @@ throughout this spec.
 |---|---|---|
 | Build/runtime JDK | OpenJDK 25 (installed: 25.0.5.1) | Must be a **full JDK** (`javac` + `lib/ct.sym`), not JRE-only; Boot 4.0 supports Java 17–27 |
 | Java language/bytecode target | 21 | `pom.xml` `<java.version>21</java.version>`; Boot parent sets `maven.compiler.release=21`. Code must compile with `--release 21` — no Java 22+ syntax/APIs or preview features. |
-| Spring Boot | 4.0.0 (parent) | Existing `pom.xml`; docs for the 4.0 line cited below |
-| Spring Framework | 7.0.1 | Managed by Boot 4.0.0 BOM |
+| Spring Boot | 4.0.11 (parent) | Existing `pom.xml`; docs for the 4.0 line cited below |
+| Spring Framework | 7.0.12 | Managed by Boot 4.0.11 BOM |
 | Spring Web MVC | `spring-boot-starter-webmvc` | Existing dependency |
 | Spring Data JPA / Hibernate | `spring-boot-starter-data-jpa` | Existing dependency |
 | Bean Validation | `spring-boot-starter-validation` | Existing dependency |
 | PostgreSQL driver | Managed by Boot BOM | Existing runtime dependency |
 | Flyway | 11.14.1 (BOM) | Decided: `spring-boot-starter-flyway` + `org.flywaydb:flyway-database-postgresql`; migrations in `classpath:db/migration` |
 | Actuator | `spring-boot-starter-actuator` | Existing dependency |
-| Jackson | 3.0.2 | Managed by Boot BOM; camelCase JSON, ISO-8601 instants |
+| Jackson | 3.1.9 | Managed by Boot BOM; camelCase JSON, ISO-8601 instants |
 | JUnit 5 / Mockito / AssertJ | Managed by Boot test starters | Existing test starters in `pom.xml` |
-| Testcontainers | 2.0.2 (BOM) | **Must be added** (see below) |
+| Testcontainers | 2.0.5 (BOM) | **Must be added** (see below) |
 | Spotless | 3.12.0 (Maven plugin) | Formatting gate (`spotless:check`); Eclipse JDT formatter with the project's tab style |
 | SpotBugs | 4.10.5.0 (Maven plugin) | Static analysis gate (`spotbugs:check`); `threshold=Default` (Medium and High priority), `effort=Max` |
 | JaCoCo | 0.8.16 (Maven plugin) | Coverage report written during `test`; changed-line ≥ 80% gate via `scripts/check-changed-coverage.py` |
@@ -102,7 +102,7 @@ Quality tooling is wired in `pom.xml` (approved 2026-12-25): `spotless-maven-plu
 3.12.0, `spotbugs-maven-plugin` 4.10.5.0, `jacoco-maven-plugin` 0.8.16,
 `dependency-check-maven` 13.1.0, and `com.tngtech.archunit:archunit-junit5` 1.5.1 (test,
 package-cycle architecture rule). Versions for Testcontainers and Flyway remain managed by
-the Boot 4.0.0 BOM. Any other dependency change is Ask first.
+the Boot 4.0.11 BOM. Any other dependency change is Ask first.
 
 No Lombok, no MapStruct, no Spring Security, no H2, no SpringDoc in V1.
 
@@ -579,7 +579,7 @@ Rules:
 ```
 SPEC.md                                  This specification
 docs/intent/tasks-api.md                 Confirmed intent (source for this spec)
-pom.xml                                  Maven build (Boot 4.0.0 parent) + quality plugins
+pom.xml                                  Maven build (Boot 4.0.11 parent) + quality plugins
 scripts/check-changed-coverage.py        Changed-line coverage gate (JaCoCo XML + git diff)
 
 src/main/java/com/example/tasks/

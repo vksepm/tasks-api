@@ -53,9 +53,9 @@ CVSS ≥ 7.0.
 | Check | Rule | Checked by | Runs at |
 |-------|------|-----------|---------|
 | Tests | 0 failures, 0 errors, 0 skipped | `./mvnw test` (requires Docker) | task end, CI |
-| Disabled tests | 0 matches in test sources | `! grep -rnE '@Disabled\|@Ignore\|Assumptions\.' src/test/java` | review, CI |
-| Test-skip flags | 0 matches in `pom.xml` | `! grep -nE 'skipTests\|maven\.test\.skip' pom.xml` | review, CI |
-| API contract coverage | 100% of the endpoint/status rows in `SPEC.md` §5.4 have an automated test | `./mvnw test` plus review against `SPEC.md` §5.4 | review, CI |
+| Disabled tests | 0 matches in test sources | `! grep -rnE '@Disabled|@Ignore|Assumptions\.' src/test/java` | review, CI |
+| Test-skip flags | 0 matches in `pom.xml` | `! grep -nE 'skipTests|maven\.test\.skip' pom.xml` | review, CI |
+| API contract coverage | 100% of the endpoint/status rows in `SPEC.md` §5.4 have an automated test | `python3 scripts/check-contract-coverage.py` plus `./mvnw test` | review, CI |
 
 Why these numbers: every documented status code is a promised contract and a non-skipped
 suite is the minimum evidence that a change works.
@@ -79,9 +79,9 @@ clean tree.
 
 | Metric | Today | Direction |
 |--------|-------|-----------|
-| Project line coverage | Not measured — no API implementation yet (JaCoCo report is produced by `./mvnw test`) | Record the baseline after the first implementation slice; must not fall |
-| Dependency vulnerabilities | OWASP dependency-check wired; online NVD sync rate-limited (HTTP 429) without `NVD_API_KEY`; cached-data run passes | Zero at CVSS ≥ 7.0 (D5); set `NVD_API_KEY` in CI and record the first complete scan |
-| Task-end test suite duration | Skeleton only (~4 s locally) | Under 90 s locally after Testcontainers tests are added (CI has no local budget) |
+| Project line coverage | 95.3% line coverage (203/213 lines; JaCoCo `./mvnw test`, 2026-12-25) | Baseline must not fall |
+| Dependency vulnerabilities | First complete online scan 2026-12-25 passed: 0 findings at CVSS ≥ 7.0 (Boot 4.0.11 upgrade; one documented devtools CPE false-positive suppression) | Zero at CVSS ≥ 7.0 (D5); keep `NVD_API_KEY` in CI and re-scan |
+| Task-end test suite duration | ~15 s locally (132 tests, Testcontainers PostgreSQL) | Under 90 s locally (CI has no local budget) |
 
 ## Exceptions
 
