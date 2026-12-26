@@ -3,14 +3,14 @@
 Full breakdown, acceptance criteria, and verification steps: `tasks/plan.md`.
 
 ## Phase 1: Foundation
-- [ ] Task 1: Wire Testcontainers, Flyway, and the PostgreSQL schema
-- [ ] Task 2: Task entity and repository
-- [ ] Task 3: Request and response DTOs with boundary validation
+- [x] Task 1: Wire Testcontainers, Flyway, and the PostgreSQL schema
+- [x] Task 2: Task entity and repository
+- [x] Task 3: Request and response DTOs with boundary validation
 
 ### Checkpoint: Foundation
-- [ ] `./mvnw test` passes (baseline cleared); Flyway schema validated
-- [ ] Spotless and SpotBugs clean; no skipped tests
-- [ ] Human review before service/HTTP work
+- [x] `./mvnw test` passes (baseline cleared); Flyway schema validated
+- [x] Spotless and SpotBugs clean; no skipped tests
+- [x] Human review before service/HTTP work
 
 ## Phase 2: Service and HTTP happy paths
 - [ ] Task 4: TaskService with clock, transactions, and idempotent PATCH

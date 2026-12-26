@@ -88,33 +88,33 @@ Task 10 (CI) depends on Tasks 1-9 and owner approval (Ask-first).
 ### Phase 1: Foundation
 
 #### Task 1: Wire Testcontainers, Flyway, and the PostgreSQL schema
-- [ ] Task 1 complete
+- [x] Task 1 complete
 
 **Description:** Add the spec-approved Flyway and Testcontainers dependencies, create the V1
 migration and datasource/JPA config, add the shared PostgreSQL 17 test container, and back
 `TasksApiApplicationTests` with it so the known baseline context-load failure is cleared first.
 
 **Acceptance criteria:**
-- [ ] `pom.xml` adds only the approved entries: `spring-boot-testcontainers` (test),
+- [x] `pom.xml` adds only the approved entries: `spring-boot-testcontainers` (test),
   `testcontainers-postgresql` (test), `testcontainers-junit-jupiter` (test),
-  `spring-boot-starter-flyway`, `flyway-database-postgresql` (runtime); no other dependency
-  changes.
-- [ ] `src/main/resources/db/migration/V1__create_tasks.sql` matches SPEC §4 exactly: `id UUID
+  `spring-boot-starter-flyway`, `flyway-database-postgresql` (runtime), plus the owner-approved
+  `spring-boot-starter-test` (test scope) for IDE test discovery; no other dependency changes.
+- [x] `src/main/resources/db/migration/V1__create_tasks.sql` matches SPEC §4 exactly: `id UUID
   PRIMARY KEY`, `title VARCHAR(255) NOT NULL CHECK (title = btrim(title) AND btrim(title) <> '')`,
   `completed_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
-- [ ] `application.properties` sets `spring.jpa.hibernate.ddl-auto=validate`; Flyway uses the
+- [x] `application.properties` sets `spring.jpa.hibernate.ddl-auto=validate`; Flyway uses the
   default `classpath:db/migration`; no credentials, URLs with passwords, or secrets are committed.
-- [ ] `PostgresTestSupport` defines a shared static `postgres:17-alpine` container with
+- [x] `PostgresTestSupport` defines a shared static `postgres:17-alpine` container with
   `@ServiceConnection` (test package names verified against Boot 4.0 docs).
-- [ ] `TasksApiApplicationTests` starts the context against Testcontainers PostgreSQL with the
+- [x] `TasksApiApplicationTests` starts the context against Testcontainers PostgreSQL with the
   Flyway migration applied; no H2, no local database, no Hibernate schema generation.
-- [ ] Framework patterns verified against cited official docs URLs (Boot 4 Flyway how-to,
+- [x] Framework patterns verified against cited official docs URLs (Boot 4 Flyway how-to,
   Testcontainers testing reference, PostgreSQL module docs).
 
 **Verification:**
-- [ ] `./mvnw test` passes with Docker; the baseline `contextLoads` failure is gone.
-- [ ] `./mvnw spotless:check` and `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: startup log shows Flyway applying `V1__create_tasks.sql` and Hibernate
+- [x] `./mvnw test` passes with Docker; the baseline `contextLoads` failure is gone.
+- [x] `./mvnw spotless:check` and `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: startup log shows Flyway applying `V1__create_tasks.sql` and Hibernate
   validating the schema (no DDL generation).
 
 **Dependencies:** None
@@ -131,33 +131,35 @@ migration and datasource/JPA config, add the shared PostgreSQL 17 test container
 ---
 
 #### Task 2: Task entity and repository
-- [ ] Task 2 complete
+- [x] Task 2 complete
 
 **Description:** Map the internal `Task` JPA entity to `tasks` with an application-assigned UUID
 (no `@GeneratedValue`), add the Spring Data repository with an explicit creation-order paged
 query, and prove real-PostgreSQL behavior in a Testcontainers `@DataJpaTest`.
 
 **Acceptance criteria:**
-- [ ] `Task` maps `UUID id` (assigned before persist, no generator/sequence), `String title`,
+- [x] `Task` maps `UUID id` (assigned before persist, no generator/sequence), `String title`,
   `Instant completedAt`, `Instant createdAt`; no extra columns or mapping features; entity is
   internal and never returned from the controller.
-- [ ] `TaskRepository` extends `JpaRepository<Task, UUID>` and exposes an explicit paged query
+- [x] `TaskRepository` extends `JpaRepository<Task, UUID>` and exposes an explicit paged query
   ordered by `created_at ASC, id ASC` (no client-supplied `Sort`); point lookup, count and
   delete come from the base repository.
-- [ ] Assigned-id save behavior is verified against Hibernate/Spring Data JPA docs (no sequence,
+- [x] Assigned-id save behavior is verified against Hibernate/Spring Data JPA docs (no sequence,
   no unexpected merge/extra query semantics relied on).
-- [ ] `TaskRepositoryTest` uses `@DataJpaTest`, `@AutoConfigureTestDatabase(replace = NONE)`,
-  `@Testcontainers`, and the shared `@ServiceConnection` container; Flyway is the only schema
-  source and tests roll back.
-- [ ] Repository tests cover: UUID round-trip without sequence, `created_at` persistence,
+- [x] `TaskRepositoryTest` uses `@DataJpaTest`, `@AutoConfigureTestDatabase(replace = NONE)`,
+  and the shared Spring-managed `@ServiceConnection` container (Boot 4 docs recommend
+  Spring-managed container beans over JUnit `@Testcontainers` for cached contexts:
+  https://docs.spring.io/spring-boot/4.0/reference/testing/testcontainers.html); Flyway is the
+  only schema source and tests roll back.
+- [x] Repository tests cover: UUID round-trip without sequence, `created_at` persistence,
   `completed_at` `null` and UTC instant round-trip, ordering `created_at, id` across multiple
   rows including a same-instant tie broken by `id`, count, delete, and database check-constraint
   rejection of untrimmed/blank/over-length titles (after flush).
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskRepositoryTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: test report shows real PostgreSQL container (`postgres:17-alpine`), zero
+- [x] `./mvnw test -Dtest=TaskRepositoryTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: test report shows real PostgreSQL container (`postgres:17-alpine`), zero
   skipped tests.
 
 **Dependencies:** Task 1
@@ -172,7 +174,7 @@ query, and prove real-PostgreSQL behavior in a Testcontainers `@DataJpaTest`.
 ---
 
 #### Task 3: Request and response DTOs with boundary validation
-- [ ] Task 3 complete
+- [x] Task 3 complete
 
 **Description:** Create the API boundary types: `TaskResponse`, `CreateTaskRequest`, and the
 presence-aware `PatchTaskRequest` class in `task/dto`, with title normalization/validation,
@@ -180,27 +182,27 @@ strict unknown-field rejection, and `completed` boolean type rules. (`PageRespon
 with pagination in Task 7.)
 
 **Acceptance criteria:**
-- [ ] `TaskResponse` has exactly `id`, `title`, `completedAt`; serializes all three fields
+- [x] `TaskResponse` has exactly `id`, `title`, `completedAt`; serializes all three fields
   (including `completedAt: null`), renders non-null `completedAt` as UTC ISO-8601 with `Z`, and
   never exposes `createdAt` (Jackson 3 behavior verified against docs).
-- [ ] `CreateTaskRequest` strips `title` with `String.strip()` before validation/storage,
+- [x] `CreateTaskRequest` strips `title` with `String.strip()` before validation/storage,
   enforces non-blank and `<= 255` characters on the trimmed value, and accepts exactly 255
   trimmed characters.
-- [ ] `PatchTaskRequest` distinguishes omitted vs explicit values for `title` and `completed`:
-  truncates/validates present `title` (non-null string, non-blank, `<= 255` after strip),
-  rejects explicit `"title": null`, non-boolean/`null` `completed`, and detects an empty `{}`
-  as a whole-body error (`$`).
-- [ ] Strict unknown-property handling is configured so unknown JSON fields (including `id`,
+- [x] `PatchTaskRequest` distinguishes omitted vs explicit values for `title` and `completed`:
+  trims/validates present `title` (non-null string, non-blank, `<= 255` after strip), rejects
+  explicit `"title": null`, non-boolean/`null` `completed`, and detects an empty `{}` as a
+  whole-body error (`$`).
+- [x] Strict unknown-property handling is configured so unknown JSON fields (including `id`,
   `completed`, `completedAt` on `POST`; `completedAt` on `PATCH`) are rejected rather than
   silently ignored; the exact Boot 4/Jackson 3 property or customizer is doc-verified.
-- [ ] Unit tests cover trimming boundaries (255/256, surrounding whitespace, whitespace-only),
+- [x] Unit tests cover trimming boundaries (255/256, surrounding whitespace, whitespace-only),
   Bean Validation behavior on create, omitted vs explicit `null` on patch, empty patch body,
   wrong types for `completed` and `title`, and unknown-property rejection.
 
 **Verification:**
-- [ ] `./mvnw test -Dtest=TaskDtosTest` passes.
-- [ ] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
-- [ ] Manual check: serialized `TaskResponse` JSON contains exactly the three API fields and a
+- [x] `./mvnw test -Dtest=TaskDtosTest` passes.
+- [x] Full `./mvnw test`, `./mvnw spotless:check`, `./mvnw compile spotbugs:check` pass.
+- [x] Manual check: serialized `TaskResponse` JSON contains exactly the three API fields and a
   `Z`-suffixed timestamp when completed.
 
 **Dependencies:** Task 1 (can run in parallel with Task 2 after Task 1)
@@ -217,11 +219,11 @@ with pagination in Task 7.)
 
 ### Checkpoint: Foundation (after Tasks 1–3)
 
-- [ ] Full `./mvnw test` passes with Docker; baseline failure cleared.
-- [ ] Flyway-only schema validated by Hibernate; repository works against PostgreSQL 17.
-- [ ] DTO normalization, presence, and validation rules verified by unit tests.
-- [ ] Spotless and SpotBugs clean on changed files; no tests skipped/disabled.
-- [ ] Review with human before proceeding to service/HTTP work.
+- [x] Full `./mvnw test` passes with Docker; baseline failure cleared.
+- [x] Flyway-only schema validated by Hibernate; repository works against PostgreSQL 17.
+- [x] DTO normalization, presence, and validation rules verified by unit tests.
+- [x] Spotless and SpotBugs clean on changed files; no tests skipped/disabled.
+- [x] Review with human before proceeding to service/HTTP work.
 
 ### Phase 2: Service and HTTP happy paths
 
