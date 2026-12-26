@@ -72,7 +72,7 @@ throughout this spec.
 | PostgreSQL driver | Managed by Boot BOM | Existing runtime dependency |
 | Flyway | 11.14.1 (BOM) | Decided: `spring-boot-starter-flyway` + `org.flywaydb:flyway-database-postgresql`; migrations in `classpath:db/migration` |
 | Actuator | `spring-boot-starter-actuator` | Existing dependency |
-| Jackson | 3.1.9 | Managed by Boot BOM; camelCase JSON, ISO-8601 instants |
+| Jackson | 3.1.10 (Jackson 2: 2.21.10) | Boot BOM overridden for patched CVE fixes; camelCase JSON, ISO-8601 instants |
 | JUnit 5 / Mockito / AssertJ | Managed by Boot test starters | Existing test starters in `pom.xml` |
 | Testcontainers | 2.0.5 (BOM) | **Must be added** (see below) |
 | Spotless | 3.12.0 (Maven plugin) | Formatting gate (`spotless:check`); Eclipse JDT formatter with the project's tab style |
@@ -152,6 +152,8 @@ python3 scripts/check-changed-coverage.py --base main
 # Dependency vulnerability scan (OWASP dependency-check; fails at CVSS >= 7.0).
 # Set NVD_API_KEY in the environment for online NVD updates (CI); the first sync
 # without a key can be rate-limited (HTTP 429).
+# Setting SONATYPE_OSS_INDEX_TOKEN also enables the Sonatype OSS Index analyzer
+# (Sonatype Guide PAT; username is not required).
 ./mvnw org.owasp:dependency-check-maven:check
 
 # Run the application locally (requires a reachable PostgreSQL 17 instance)

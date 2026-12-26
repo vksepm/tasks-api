@@ -508,6 +508,8 @@ SPEC §5.4 matrix and §8 required-coverage list across all endpoints.
 **Description:** Add the CI pipeline (assumed GitHub Actions; confirm provider) that runs every
 quality gate in `CONSTRAINTS.md` on push and pull request, with Docker available for
 Testcontainers, full JDK 25 targeting 21, and `NVD_API_KEY` supplied from a repository secret.
+`SONATYPE_OSS_INDEX_TOKEN` (optional Sonatype Guide PAT) enables the supplemental OSS Index
+analyzer when supplied as an environment variable locally and as a repository secret in CI.
 This is an Ask-first change per SPEC §9 and `CONSTRAINTS.md` planned gates.
 
 **Acceptance criteria:**
@@ -516,8 +518,8 @@ This is an Ask-first change per SPEC §9 and `CONSTRAINTS.md` planned gates.
 - [x] Gates run and fail the job on violation: `./mvnw -B test` (D1 compile + D6 ArchUnit +
   contract tests + JaCoCo), `./mvnw -B spotless:check` (D2), `./mvnw -B compile spotbugs:check`
   (D3), `python3 scripts/check-changed-coverage.py --base main` with exit code 2 treated as
-  failure (D4), `./mvnw -B org.owasp:dependency-check-maven:check` with `NVD_API_KEY` from
-  secrets and no key value in logs (D5).
+  failure (D4), `./mvnw -B org.owasp:dependency-check-maven:check` with `NVD_API_KEY` and
+  optional `SONATYPE_OSS_INDEX_TOKEN` from secrets and no secret values in logs (D5).
 - [x] Planned contract gates run: disabled-test scan, test-skip-flag scan (verify the
   `CONSTRAINTS.md` grep regex actually detects `@Disabled`/`Assumptions.` before relying on it),
   and gitleaks scan (`gitleaks dir . --redact --no-banner` or pinned action).
@@ -533,7 +535,8 @@ This is an Ask-first change per SPEC §9 and `CONSTRAINTS.md` planned gates.
   `CONSTRAINTS.md`/SPEC §3.
 - [ ] If a remote is available: push/PR run is green and a deliberate gate violation fails.
   (Blocked: no git remote is configured in this repository.)
-- [x] Manual check: secrets referenced only via `${{ secrets.NVD_API_KEY }}` / env, never echoed.
+- [x] Manual check: secrets referenced only via `${{ secrets.NVD_API_KEY }}` and
+  `${{ secrets.SONATYPE_OSS_INDEX_TOKEN }}` / env, never echoed.
 
 **Dependencies:** Tasks 1–9; owner approval (Ask-first)
 
@@ -582,8 +585,10 @@ This is an Ask-first change per SPEC §9 and `CONSTRAINTS.md` planned gates.
 None. All planning questions were resolved on 2026-12-25:
 
 - **CI provider and credentials:** CI provider is GitHub Actions; `NVD_API_KEY` is available in
-  the local environment and will be configured as a repository secret for CI. Task 10 remains
-  Ask-first per SPEC §9 before workflow configuration is added.
+  the local environment and will be configured as a repository secret for CI. `SONATYPE_OSS_INDEX_TOKEN`
+  (Sonatype Guide PAT, added 2026-12-26 at owner request) is configured locally in the environment
+  and should also be added as a repository secret to enable the supplemental OSS Index analyzer
+  in CI. Task 10 remains Ask-first per SPEC §9 before workflow configuration is added.
 - **Title validation layer:** confirmed — trim/validate only at the HTTP boundary per SPEC §7;
   no service-side rejection.
 - **`PATCH` presence DTO shape:** confirmed — small presence-aware class in `task/dto`.

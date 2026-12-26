@@ -46,7 +46,8 @@ checker exits `2` rather than passing when its report or git base is missing. De
 fails the build on a scanner/NVD update error, and runs cleanly against cached data with
 `-DautoUpdate=false`; the first online NVD sync was rate-limited (HTTP 429) without an
 `NVD_API_KEY`, so set `NVD_API_KEY` in CI and re-run to confirm a real vulnerability fails at
-CVSS ≥ 7.0.
+CVSS ≥ 7.0. `SONATYPE_OSS_INDEX_TOKEN` (a Sonatype Guide PAT) enables the optional supplemental
+OSS Index analyzer; without it that analyzer logs a warning and is disabled while NVD still runs.
 
 ## Contract checks
 
@@ -80,7 +81,7 @@ clean tree.
 | Metric | Today | Direction |
 |--------|-------|-----------|
 | Project line coverage | 95.3% line coverage (203/213 lines; JaCoCo `./mvnw test`, 2026-12-25) | Baseline must not fall |
-| Dependency vulnerabilities | First complete online scan 2026-12-25 passed: 0 findings at CVSS ≥ 7.0 (Boot 4.0.11 upgrade; one documented devtools CPE false-positive suppression) | Zero at CVSS ≥ 7.0 (D5); keep `NVD_API_KEY` in CI and re-scan |
+| Dependency vulnerabilities | Scan with NVD + OSS Index on 2026-12-26 passed: 0 findings at CVSS ≥ 7.0 (Jackson 2.21.10/3.1.10 overrides fixed CVE-2026-142547/142546; one documented devtools CPE false-positive suppression; sub-7 findings remain, max 6.3 in logback) | Zero at CVSS ≥ 7.0 (D5); keep `NVD_API_KEY` and `SONATYPE_OSS_INDEX_TOKEN` in CI and re-scan |
 | Task-end test suite duration | ~15 s locally (132 tests, Testcontainers PostgreSQL) | Under 90 s locally (CI has no local budget) |
 
 ## Exceptions

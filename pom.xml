@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<jackson-2-bom.version>2.21.10</jackson-2-bom.version>
+		<jackson-bom.version>3.1.10</jackson-bom.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -173,6 +175,7 @@
 				<configuration>
 					<failBuildOnCVSS>7</failBuildOnCVSS>
 					<nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+					<ossIndexPasswordEnvironmentVariable>SONATYPE_OSS_INDEX_TOKEN</ossIndexPasswordEnvironmentVariable>
 					<suppressionFiles>
 						<suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
 					</suppressionFiles>

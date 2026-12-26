@@ -103,6 +103,7 @@ jobs:
       - name: Dependency vulnerability scan (D5)
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          SONATYPE_OSS_INDEX_TOKEN: ${{ secrets.SONATYPE_OSS_INDEX_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
